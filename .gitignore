@@ -8,3 +8,7 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# 发布签名
+keystore.properties
+*.jks

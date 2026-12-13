@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 价签主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,34 L66,34 A6,6 0 0 1 72,40 L72,64 A6,6 0 0 1 66,70 L42,70 A6,6 0 0 1 36,64 L36,40 A6,6 0 0 1 42,34 Z" />
+    <!-- 价签挂孔 -->
+    <path
+        android:fillColor="#2D5BFF"
+        android:pathData="M43,34 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <!-- 价格折线 -->
+    <path
+        android:fillColor="#2D5BFF"
+        android:pathData="M44,60 L50,60 L54,48 L60,60 L66,60 L66,64 L58,64 L54,53 L50,64 L44,64 Z" />
+</vector>

@@ -166,7 +166,7 @@ fun PriceListScreen(
                         ItemCard(
                             item = item,
                             onEdit = { onEditItem(item.id) },
-                            onDetail = { onDetail(it.id) }
+                            onDetail = { onDetail(item.id) }
                         )
                     }
                 }

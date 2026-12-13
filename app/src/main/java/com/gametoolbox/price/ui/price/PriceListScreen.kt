@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -166,7 +168,8 @@ fun PriceListScreen(
                         ItemCard(
                             item = item,
                             onEdit = { onEditItem(item.id) },
-                            onDetail = { onDetail(item.id) }
+                            onDetail = { onDetail(item.id) },
+                            onDelete = { viewModel.deleteItem(item) }
                         )
                     }
                 }
@@ -180,9 +183,11 @@ fun PriceListScreen(
 private fun ItemCard(
     item: ItemEntity,
     onEdit: () -> Unit,
-    onDetail: () -> Unit
+    onDetail: () -> Unit,
+    onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -239,8 +244,43 @@ private fun ItemCard(
                         onDetail()
                     }
                 )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "删除",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        confirmDelete = true
+                    }
+                )
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("删除物品") },
+            text = { Text("确定删除「${item.name}」吗？删除后无法恢复。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    }
+                ) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 }
 

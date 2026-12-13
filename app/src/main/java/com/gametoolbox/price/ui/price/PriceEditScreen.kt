@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,19 +39,24 @@ fun PriceEditScreen(
     itemId: Long,
     onBack: () -> Unit
 ) {
-    val existing = remember(itemId) {
-        if (itemId == 0L) null else viewModel.items.value.firstOrNull { it.id == itemId }
+    val state by viewModel.uiState.collectAsState()
+    val existing = remember(itemId, state.allItems) {
+        if (itemId == 0L) null else state.itemById(itemId)
     }
 
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var minPriceText by remember { mutableStateOf(existing?.minPrice?.let { formatPrice(it) } ?: "") }
-    var maxPriceText by remember { mutableStateOf(existing?.maxPrice?.let { formatPrice(it) } ?: "") }
-    var selectedCategory by remember {
-        mutableStateOf(existing?.categoryName ?: viewModel.categories.value.firstOrNull()?.name ?: "未分类")
+    var name by remember(itemId) { mutableStateOf(existing?.name ?: "") }
+    var minPriceText by remember(itemId) {
+        mutableStateOf(existing?.minPrice?.let { formatPrice(it) } ?: "")
+    }
+    var maxPriceText by remember(itemId) {
+        mutableStateOf(existing?.maxPrice?.let { formatPrice(it) } ?: "")
+    }
+    var selectedCategory by remember(itemId) {
+        mutableStateOf(existing?.categoryName ?: state.categories.firstOrNull()?.name ?: "未分类")
     }
     var error by remember { mutableStateOf("") }
 
-    val categories = viewModel.categories.value.map { it.name }
+    val categories = state.categories.map { it.name }
 
     Scaffold(
         topBar = {

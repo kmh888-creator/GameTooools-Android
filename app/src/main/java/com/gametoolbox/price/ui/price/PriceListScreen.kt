@@ -1,6 +1,7 @@
 package com.gametoolbox.price.ui.price
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,10 +56,11 @@ fun PriceListScreen(
     onDetail: (Long) -> Unit,
     onManageCategories: () -> Unit
 ) {
-    val searchQuery by viewModel.searchQuery
-    val selectedCategory by viewModel.selectedCategory
-    val items = viewModel.filteredItems
-    val filterCategories = viewModel.availableFilterCategories
+    val state by viewModel.uiState.collectAsState()
+    val searchQuery = state.searchQuery
+    val selectedCategory = state.selectedCategory
+    val items = state.visibleItems
+    val filterCategories = state.availableCategories
     var filterExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -96,6 +99,7 @@ fun PriceListScreen(
 
             Spacer(Modifier.size(12.dp))
 
+            // 类型筛选：选项只来自搜索结果内出现过的类型
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     FilterChip(
@@ -162,7 +166,7 @@ fun PriceListScreen(
                         ItemCard(
                             item = item,
                             onEdit = { onEditItem(item.id) },
-                            onDetail = { onDetail(item.id) }
+                            onDetail = { onDetail(it.id) }
                         )
                     }
                 }
@@ -171,6 +175,7 @@ fun PriceListScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemCard(
     item: ItemEntity,
@@ -182,7 +187,10 @@ private fun ItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { menuExpanded = true },
+            .combinedClickable(
+                onClick = onDetail,
+                onLongClick = { menuExpanded = true }
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )

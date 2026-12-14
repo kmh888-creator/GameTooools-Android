@@ -43,8 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.gametoolbox.price.catalog.CatalogScreen
 import com.gametoolbox.price.data.entity.ItemEntity
+import com.gametoolbox.price.ui.game.GameMode
+import com.gametoolbox.price.ui.game.GamePrefs
+import com.gametoolbox.price.ui.game.GameSwitchTitle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,10 +70,22 @@ fun PriceListScreen(
     val filterCategories = state.availableCategories
     var filterExpanded by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    var gameMode by remember { mutableStateOf(GamePrefs.get(context)) }
+    val switchGame: (GameMode) -> Unit = { mode ->
+        gameMode = mode
+        GamePrefs.set(context, mode)
+    }
+
+    if (gameMode == GameMode.SIMCITY) {
+        CatalogScreen(onSwitchGame = switchGame)
+        return
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("物价统计") },
+                title = { GameSwitchTitle(GameMode.CUSTOM, switchGame) },
                 actions = {
                     IconButton(onClick = onManageCategories) {
                         Icon(Icons.Default.Category, contentDescription = "类型管理")

@@ -2,7 +2,6 @@ package com.gametoolbox.price.catalog
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
@@ -162,7 +162,8 @@ fun CatalogScreen(
                     }
                     item {
                         Text(
-                            "数据为社区整理的默认价 / 最高限价，非实时交易行挂单；以游戏内当前版本为准。更新于 ${catalog.updated}",
+                            "价格为社区整理的默认价 / 最高限价，非实时交易行挂单；" +
+                                "生产时间为该物品单件制作时长，不含原材料制备，均以游戏内当前版本为准。更新于 ${catalog.updated}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 12.dp)
@@ -182,7 +183,7 @@ fun CatalogScreen(
                     InfoLine("分类", item.category)
                     item.defaultPrice?.let { InfoLine("默认价", it.toString()) }
                     item.maxPrice?.let { InfoLine("最高限价", it.toString()) }
-                    item.minutes?.let { InfoLine("参考耗时", "${it} 分钟") }
+                    item.minutes?.let { InfoLine("生产时间", formatMinutes(it)) }
                     if (item.materials.isNotBlank()) InfoLine("所需材料", item.materials)
                 }
             },
@@ -228,7 +229,7 @@ private fun CatalogCard(item: CatalogItem, onClick: () -> Unit) {
                         append(item.defaultPrice?.toString() ?: "—")
                         append("  ·  最高 ")
                         append(item.maxPrice?.toString() ?: "—")
-                        item.minutes?.let { append("  ·  ${it}分") }
+                        item.minutes?.let { append("  ·  生产${formatMinutes(it)}") }
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -258,5 +259,16 @@ private fun InfoLine(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** 分钟数格式化为“X小时Y分”，小于 60 分钟直接显示“X分”。 */
+private fun formatMinutes(minutes: Int): String {
+    return if (minutes < 60) {
+        "${minutes}分"
+    } else {
+        val h = minutes / 60
+        val m = minutes % 60
+        if (m == 0) "${h}小时" else "${h}小时${m}分"
     }
 }

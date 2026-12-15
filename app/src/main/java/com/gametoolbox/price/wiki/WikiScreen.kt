@@ -1,6 +1,5 @@
 package com.gametoolbox.price.wiki
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,161 +46,154 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+private enum class WikiMode { WIKI, GUIDE }
+
 /**
- * 只读游戏百科。数据来自内置攻略 JSON（可被远程 JSON 更新），
- * 不提供编辑 / 删除；后续新增游戏时在此顶栏菜单追加选项即可。
+ * 「百科与攻略」：顶部右上角在百科条目与攻略信息流之间切换。
+ * 百科只读；攻略卡片点进内置浏览器打开外部链接，并拦截外部深链。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WikiScreen(
-    viewModel: WikiViewModel = viewModel()
+    viewModel: WikiViewModel = viewModel(),
+    guideViewModel: GuideViewModel = viewModel()
 ) {
-    val state by viewModel.state.collectAsState()
-    var detail by remember { mutableStateOf<WikiEntry?>(null) }
+    var mode by remember { mutableStateOf(WikiMode.WIKI) }
+    var openGuide by remember { mutableStateOf<GuideEntry?>(null) }
 
-    detail?.let { entry ->
-        WikiDetailScreen(
-            entry = entry,
-            updated = state.doc?.updated,
-            onBack = { detail = null }
-        )
+    openGuide?.let { entry ->
+        BrowserScreen(url = entry.url, onBack = { openGuide = null })
         return
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { WikiSwitchTitle() }
+                title = { Text("百科与攻略") },
+                actions = {
+                    TextButton(onClick = {
+                        mode = if (mode == WikiMode.WIKI) WikiMode.GUIDE else WikiMode.WIKI
+                    }) {
+                        Icon(
+                            if (mode == WikiMode.WIKI) Icons.Default.ViewList
+                            else Icons.Default.Book,
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(if (mode == WikiMode.WIKI) "攻略" else "百科")
+                    }
+                }
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-        ) {
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = viewModel::onSearchChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("搜索条目 / 标签 / 分类") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true
+        if (mode == WikiMode.GUIDE) {
+            GuideScreen(
+                viewModel = guideViewModel,
+                onOpenGuide = { openGuide = it }
             )
-
-            Spacer(Modifier.height(12.dp))
-
-            if (state.loading && state.doc == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    // Material 3 原生加载指示器
-                    CircularProgressIndicator()
-                }
-                return@Column
-            }
-
-            val doc = state.doc
-            if (doc == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("百科数据加载失败", style = MaterialTheme.typography.bodyLarge)
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { viewModel.load() }) { Text("重试") }
-                    }
-                }
-                return@Column
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.horizontalScroll(rememberScrollState())
-            ) {
-                FilterChip(
-                    selected = state.selectedCategory == null,
-                    onClick = { viewModel.onSelectCategory(null) },
-                    label = { Text("全部") }
-                )
-                Spacer(Modifier.size(8.dp))
-                state.availableCategories.forEach { category ->
-                    FilterChip(
-                        selected = state.selectedCategory == category,
-                        onClick = {
-                            viewModel.onSelectCategory(
-                                if (state.selectedCategory == category) null else category
-                            )
-                        },
-                        label = { Text(category) }
-                    )
-                    Spacer(Modifier.size(8.dp))
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            val entries = state.visibleEntries
-            if (entries.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "没有匹配的条目",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(entries, key = { it.id }) { entry ->
-                        WikiCard(entry) { detail = entry }
-                    }
-                    item {
-                        Text(
-                            "条目为社区整理的攻略参考，非官方文档；具体数值与解锁条件以游戏内当前版本为准。更新于 ${doc.updated}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
-                    }
-                }
-            }
+        } else {
+            WikiContent(viewModel, Modifier.padding(padding))
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WikiSwitchTitle() {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
+private fun WikiContent(
+    viewModel: WikiViewModel,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.state.collectAsState()
+    var detail by remember { mutableStateOf<WikiEntry?>(null) }
+
+    detail?.let { entry ->
+        WikiDetailScreen(entry = entry, updated = state.doc?.updated, onBack = { detail = null })
+        return
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+    ) {
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = viewModel::onSearchChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("搜索条目 / 标签 / 分类") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            singleLine = true
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        if (state.loading && state.doc == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            return
+        }
+
+        val doc = state.doc
+        if (doc == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("百科数据加载失败", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { viewModel.load() }) { Text("重试") }
+                }
+            }
+            return
+        }
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clickable { expanded = true }
-                .padding(vertical = 4.dp)
+            modifier = Modifier.horizontalScroll(rememberScrollState())
         ) {
-            Icon(
-                Icons.Default.SportsEsports,
-                contentDescription = "选择游戏",
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.onSurface
+            FilterChip(
+                selected = state.selectedCategory == null,
+                onClick = { viewModel.onSelectCategory(null) },
+                label = { Text("全部") }
             )
             Spacer(Modifier.size(8.dp))
-            Text(
-                "SimCity BuildIt",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Icon(
-                Icons.Default.ArrowDropDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            state.availableCategories.forEach { category ->
+                FilterChip(
+                    selected = state.selectedCategory == category,
+                    onClick = {
+                        viewModel.onSelectCategory(
+                            if (state.selectedCategory == category) null else category
+                        )
+                    },
+                    label = { Text(category) }
+                )
+                Spacer(Modifier.size(8.dp))
+            }
         }
-        androidx.compose.material3.DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text("SimCity BuildIt") },
-                leadingIcon = { Icon(Icons.Default.LocationCity, contentDescription = null) },
-                onClick = { expanded = false }
-            )
+
+        Spacer(Modifier.height(12.dp))
+
+        val entries = state.visibleEntries
+        if (entries.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    "没有匹配的条目",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(entries, key = { it.id }) { entry ->
+                    WikiCard(entry) { detail = entry }
+                }
+                item {
+                    Text(
+                        "条目为社区整理的攻略参考，非官方文档；具体数值与解锁条件以游戏内当前版本为准。更新于 ${doc.updated}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -259,11 +250,7 @@ private fun WikiCard(entry: WikiEntry, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WikiDetailScreen(
-    entry: WikiEntry,
-    updated: String?,
-    onBack: () -> Unit
-) {
+private fun WikiDetailScreen(entry: WikiEntry, updated: String?, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(

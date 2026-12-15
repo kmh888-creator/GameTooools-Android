@@ -1,6 +1,7 @@
 package com.gametoolbox.price.ui.nav
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.PriceCheck
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,9 @@ fun AppBottomBar(navController: NavHostController) {
     val tabs = listOf(
         TabItem(Routes.PRICE, "物价") {
             Icon(Icons.Default.PriceCheck, contentDescription = null)
+        },
+        TabItem(Routes.WIKI, "百科") {
+            Icon(Icons.Default.Article, contentDescription = null)
         }
         // 后续功能入口在此追加，例如：
         // TabItem("timer", "计时器") { Icon(Icons.Default.Timer, null) }

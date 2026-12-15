@@ -13,9 +13,11 @@ import com.gametoolbox.price.ui.price.PriceDetailScreen
 import com.gametoolbox.price.ui.price.PriceEditScreen
 import com.gametoolbox.price.ui.price.PriceListScreen
 import com.gametoolbox.price.ui.price.PriceViewModel
+import com.gametoolbox.price.wiki.WikiScreen
 
 object Routes {
     const val PRICE = "price"
+    const val WIKI = "wiki"
     const val EDIT = "edit?itemId={itemId}"
     const val DETAIL = "detail/{itemId}"
     const val CATEGORIES = "categories"
@@ -43,6 +45,9 @@ fun AppNavHost(
                 onDetail = { navController.navigate(Routes.detail(it)) },
                 onManageCategories = { navController.navigate(Routes.CATEGORIES) }
             )
+        }
+        composable(Routes.WIKI) {
+            WikiScreen()
         }
         composable(
             route = Routes.EDIT,

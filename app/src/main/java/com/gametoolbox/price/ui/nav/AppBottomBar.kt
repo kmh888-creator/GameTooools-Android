@@ -31,7 +31,7 @@ fun AppBottomBar(navController: NavHostController) {
         TabItem(Routes.PRICE, "物价") {
             Icon(Icons.Default.PriceCheck, contentDescription = null)
         },
-        TabItem(Routes.WIKI, "百科") {
+        TabItem(Routes.WIKI, "百科攻略") {
             Icon(Icons.Default.Article, contentDescription = null)
         }
         // 后续功能入口在此追加，例如：

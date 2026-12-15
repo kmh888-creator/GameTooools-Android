@@ -18,12 +18,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -45,51 +47,109 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gametoolbox.price.video.VideoFeedScreen
+import com.gametoolbox.price.video.VideoPlatform
+import com.gametoolbox.price.video.VideoViewModel
 
-private enum class WikiMode { WIKI, GUIDE }
+private enum class WikiMode { WIKI, VIDEO }
 
 /**
- * 「百科与攻略」：顶部右上角在百科条目与攻略信息流之间切换。
- * 百科只读；攻略卡片点进内置浏览器打开外部链接，并拦截外部深链。
+ * 「百科与攻略」：右上角在百科条目与实时视频攻略之间切换。
+ * 视频源可在右上角切换 B站 / YouTube；YouTube 需境外网络，切换前提示。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WikiScreen(
     viewModel: WikiViewModel = viewModel(),
-    guideViewModel: GuideViewModel = viewModel()
+    videoViewModel: VideoViewModel = viewModel()
 ) {
     var mode by remember { mutableStateOf(WikiMode.WIKI) }
-    var openGuide by remember { mutableStateOf<GuideEntry?>(null) }
+    var openUrl by remember { mutableStateOf<String?>(null) }
+    var platformMenuOpen by remember { mutableStateOf(false) }
+    var showYtDialog by remember { mutableStateOf(false) }
+    var ytConfirmedThisSession by remember { mutableStateOf(false) }
 
-    openGuide?.let { entry ->
-        BrowserScreen(url = entry.url, onBack = { openGuide = null })
+    val videoState by videoViewModel.state.collectAsState()
+
+    openUrl?.let { url ->
+        BrowserScreen(url = url, onBack = { openUrl = null })
         return
+    }
+
+    if (showYtDialog) {
+        AlertDialog(
+            onDismissRequest = { showYtDialog = false },
+            title = { Text("切换到 YouTube") },
+            text = {
+                Text(
+                    "YouTube 数据源与封面需要在可访问境外网络的环境下加载，" +
+                        "当前网络可能无法显示内容。是否仍要切换？"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showYtDialog = false
+                    ytConfirmedThisSession = true
+                    videoViewModel.selectPlatform(VideoPlatform.YOUTUBE)
+                }) { Text("仍要切换") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showYtDialog = false }) { Text("取消") }
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("百科与攻略") },
+                title = { Text(if (mode == WikiMode.VIDEO) "视频攻略" else "百科与攻略") },
                 actions = {
-                    TextButton(onClick = {
-                        mode = if (mode == WikiMode.WIKI) WikiMode.GUIDE else WikiMode.WIKI
-                    }) {
-                        Icon(
-                            if (mode == WikiMode.WIKI) Icons.Default.ViewList
-                            else Icons.Default.Book,
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(if (mode == WikiMode.WIKI) "攻略" else "百科")
+                    if (mode == WikiMode.VIDEO) {
+                        Box {
+                            TextButton(onClick = { platformMenuOpen = true }) {
+                                Text(
+                                    if (videoState.platform == VideoPlatform.YOUTUBE) "YouTube" else "B站"
+                                )
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "切换平台")
+                            }
+                            DropdownMenu(
+                                expanded = platformMenuOpen,
+                                onDismissRequest = { platformMenuOpen = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("B站（国内直连）") },
+                                    onClick = {
+                                        platformMenuOpen = false
+                                        videoViewModel.selectPlatform(VideoPlatform.BILIBILI)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("YouTube（需境外网络）") },
+                                    onClick = {
+                                        platformMenuOpen = false
+                                        if (ytConfirmedThisSession) {
+                                            videoViewModel.selectPlatform(VideoPlatform.YOUTUBE)
+                                        } else {
+                                            showYtDialog = true
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        TextButton(onClick = { mode = WikiMode.WIKI }) { Text("百科") }
+                    } else {
+                        TextButton(onClick = { mode = WikiMode.VIDEO }) { Text("攻略") }
                     }
                 }
             )
         }
     ) { padding ->
-        if (mode == WikiMode.GUIDE) {
-            GuideScreen(
-                viewModel = guideViewModel,
-                onOpenGuide = { openGuide = it }
+        if (mode == WikiMode.VIDEO) {
+            VideoFeedScreen(
+                onOpenVideo = { item -> openUrl = item.url },
+                onOpenUrl = { url -> openUrl = url },
+                viewModel = videoViewModel,
+                modifier = Modifier.padding(padding)
             )
         } else {
             WikiContent(viewModel, Modifier.padding(padding))

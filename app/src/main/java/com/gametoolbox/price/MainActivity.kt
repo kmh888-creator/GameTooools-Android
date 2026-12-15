@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route
-                val showBottomBar = currentRoute == Routes.PRICE
+                val showBottomBar = currentRoute == Routes.PRICE || currentRoute == Routes.WIKI
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),

@@ -15,8 +15,8 @@ android {
         applicationId = "com.gametoolbox.price"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.2"
+        versionCode = 7
+        versionName = "1.3.0"
     }
 
     // 签名配置：仅在存在 keystore.properties 时启用（该文件不入库）

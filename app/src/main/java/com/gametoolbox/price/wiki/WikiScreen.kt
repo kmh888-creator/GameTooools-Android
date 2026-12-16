@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gametoolbox.price.util.openInAppBrowser
 import com.gametoolbox.price.video.VideoFeedScreen
 import com.gametoolbox.price.video.VideoPlatform
 import com.gametoolbox.price.video.VideoViewModel
@@ -56,7 +57,6 @@ private enum class WikiMode { WIKI, VIDEO }
 /**
  * 「百科与攻略」：右上角在百科条目与实时视频攻略之间切换。
  * 视频源可在右上角切换 B站 / YouTube；YouTube 需境外网络，切换前提示。
- * 视频点击直接交给系统浏览器打开官方网页版，避免应用内 WebView 播放异常。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,14 +73,9 @@ fun WikiScreen(
     val videoState by videoViewModel.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
 
+    // 视频在应用内用 Chrome Custom Tabs 打开官方网页版：保留应用栈、播放正常。
     val openWebPage: (String) -> Unit = { url ->
-        runCatching {
-            val intent = android.content.Intent(
-                android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse(url)
-            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-        }
+        openInAppBrowser(context, url)
     }
 
     openUrl?.let { url ->
@@ -94,7 +89,8 @@ fun WikiScreen(
             title = { Text("切换到 YouTube") },
             text = {
                 Text(
-                    "YouTube 网页需要在可访问境外网络的环境下打开；当前网络可能无法访问。是否仍要切换？"
+                    "YouTube 数据源与封面需要在可访问境外网络的环境下加载，" +
+                        "当前网络可能无法显示内容。是否仍要切换？"
                 )
             },
             confirmButton = {

@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gametoolbox.price.util.openInAppBrowser
 import com.gametoolbox.price.ui.game.GameMode
 import com.gametoolbox.price.ui.game.GameSwitchTitle
 
@@ -69,14 +70,7 @@ fun CatalogScreen(
                 title = { GameSwitchTitle(GameMode.SIMCITY, onSwitchGame) },
                 actions = {
                     state.catalog?.sourceUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                        IconButton(onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        }) {
+                        IconButton(onClick = { openInAppBrowser(context, url) }) {
                             Icon(Icons.Default.OpenInNew, contentDescription = "打开数据来源网页")
                         }
                     }

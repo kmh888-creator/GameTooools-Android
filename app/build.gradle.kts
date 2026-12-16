@@ -15,8 +15,8 @@ android {
         applicationId = "com.gametoolbox.price"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.5.1"
+        versionCode = 11
+        versionName = "1.5.2"
     }
 
     // 签名配置：仅在存在 keystore.properties 时启用（该文件不入库）
@@ -75,6 +75,9 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.8.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+
+    // Chrome Custom Tabs：应用内用 Chrome 打开网页
+    implementation("androidx.browser:browser:1.8.0")
 
     // Room
     implementation("androidx.room:room-runtime:2.6.1")
